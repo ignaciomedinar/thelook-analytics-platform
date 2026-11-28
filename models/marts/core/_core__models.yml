@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: fct_order_items
+    description: >
+      Grain: one row per order item. The base table for revenue and margin metrics.
+      Rows dated in the future are excluded.
+    columns:
+      - name: order_item_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+      - name: net_revenue
+        description: Sale price, or 0 when the item was cancelled or returned.
+        data_tests: [not_null]
+
+  - name: fct_orders
+    description: "Grain: one row per order. Rows dated in the future are excluded."
+    columns:
+      - name: order_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: user_id
+      - name: item_count
+        description: Number of items, counted from order items rather than the source header.
+
+  - name: dim_customers
+    description: "Grain: one row per customer, with lifetime order history. No personal data."
+    columns:
+      - name: user_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: acquisition_channel
+        description: Traffic source recorded when the customer signed up.
+      - name: lifetime_net_revenue
+        description: Sum of net revenue across all of the customer's orders.
+
+  - name: dim_products
+    description: "Grain: one row per product, with its distribution center."
+    columns:
+      - name: product_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: list_margin
+        description: Retail price minus cost, before any discount or return.

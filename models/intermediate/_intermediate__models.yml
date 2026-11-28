@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: int_order_items__enriched
+    description: >
+      One row per order item, with unit cost and revenue flags. This is the only
+      place that defines net revenue: sale price, excluding cancelled and returned items.
+    columns:
+      - name: order_item_id
+        data_tests: [unique, not_null]
+      - name: cost
+        description: Unit cost from the inventory item that was sold.
+        data_tests: [not_null]
+      - name: net_revenue
+        description: Sale price, or 0 when the item was cancelled or returned.
+      - name: gross_margin
+        description: Net revenue minus unit cost, or 0 when the item was cancelled or returned.
+
+  - name: int_orders__aggregated
+    description: One row per order, with item totals rolled up from int_order_items__enriched.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
