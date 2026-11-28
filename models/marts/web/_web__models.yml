@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: fct_sessions
+    description: >
+      Grain: one row per web session. Incremental: each run reprocesses every
+      session with an event in the last 3 days and merges on session_id.
+      In the BigQuery sandbox, partitions older than 60 days expire automatically,
+      so dev only holds recent history.
+    columns:
+      - name: session_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: session_date
+        description: Date the session started. Partition column.
+      - name: traffic_source
+        description: Traffic source of the first event in the session. Cluster column.
+      - name: purchased
+        description: True when the session includes a purchase event.
