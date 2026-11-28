@@ -1,0 +1,122 @@
+version: 2
+
+models:
+  - name: stg_thelook__orders
+    description: One row per order, renamed and typed. No business logic.
+    columns:
+      - name: order_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_thelook__users')
+                field: user_id
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [processing, shipped, complete, cancelled, returned]
+      - name: item_count
+        description: Number of items in the order.
+
+  - name: stg_thelook__order_items
+    description: One row per item within an order. This is the grain revenue is built on.
+    columns:
+      - name: order_item_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_thelook__orders')
+                field: order_id
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_thelook__products')
+                field: product_id
+      - name: order_item_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [processing, shipped, complete, cancelled, returned]
+      - name: sale_price
+        description: Price paid for the item, cast from float to numeric for exact money math.
+        data_tests: [not_null]
+
+  - name: stg_thelook__users
+    description: >
+      One row per customer. Names, email and street address are excluded,
+      so personal data stays in the source.
+    columns:
+      - name: user_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: gender
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [m, f]
+      - name: traffic_source
+        description: Channel that acquired the customer.
+
+  - name: stg_thelook__products
+    description: One row per product in the catalog.
+    columns:
+      - name: product_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: product_name
+        description: A few products have no name in the source. Kept as null.
+      - name: brand
+        description: Some products have no brand in the source. Kept as null.
+      - name: distribution_center_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_thelook__distribution_centers')
+                field: distribution_center_id
+
+  - name: stg_thelook__inventory_items
+    description: One row per physical unit of stock. Product attributes live in stg_thelook__products.
+    columns:
+      - name: inventory_item_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_thelook__products')
+                field: product_id
+      - name: sold_at
+        description: Null while the unit is still in stock.
+
+  - name: stg_thelook__distribution_centers
+    description: One row per warehouse.
+    columns:
+      - name: distribution_center_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+
+  - name: stg_thelook__events
+    description: One row per website event. IP address is excluded as personal data.
+    columns:
+      - name: event_id
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: user_id
+        description: Null for visitors who are not logged in.
+      - name: event_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [home, department, product, cart, purchase, cancel]
